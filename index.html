@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>شبیه‌ساز محوطه پارکینگ - ایستگاه تهران</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #070b14;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+  header {
+    background: linear-gradient(180deg, #1e293b, #0f172a);
+    padding: 4px 10px;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    height: 30px;
+    overflow: hidden;
+  }
+  header h1 { font-size: 12px; color: #38bdf8; white-space: nowrap; }
+  .badge {
+    background: #0f172a;
+    border: 1px solid #22c55e88;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 10px;
+    color: #22c55e;
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 175px;
+    text-align: center;
+  }
+  .badge.blocked {
+    border-color: #ef444488;
+    color: #f87171;
+  }
+  .toolbar {
+    background: #162032;
+    padding: 3px 6px;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    border-bottom: 1px solid #334155;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .toolbar span { font-size: 10px; color: #94a3b8; white-space: nowrap; }
+  button {
+    background: #334155;
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-size: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.1s;
+    touch-action: manipulation;
+  }
+  button:active { transform: scale(0.95); }
+  button.active-route { background: #16a34a; border-color: #22c55e; color: #fff; font-weight: bold; }
+  button.active-route-blocked { background: #dc2626; border-color: #ef4444; color: #fff; font-weight: bold; }
+  button.btn-reset { background: #dc2626; border-color: #ef4444; }
+  button.btn-sig { background: #1e293b; border-color: #ef4444; color: #fca5a5; font-weight: bold; }
+  button.btn-add-car { background: #0369a1; border-color: #38bdf8; color: #e0f2fe; font-weight: bold; }
+  button.btn-rem-car { background: #334155; border-color: #94a3b8; color: #e2e8f0; }
+  button.btn-add-line { background: #065f46; border-color: #34d399; color: #d1fae5; font-weight: bold; }
+  button.btn-rem-line { background: #3f3f46; border-color: #a1a1aa; color: #e4e4e7; }
+
+  .canvas-wrap {
+    flex: 1;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #131c31 0%, #05080f 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    position: relative;
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    max-width: 820px;
+    touch-action: none;
+    will-change: contents;
+  }
+
+  .driver-dock {
+    background: #060911;
+    border-top: 1px solid #1e293b;
+    padding: 5px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .loco-card {
+    flex: 1;
+    background: #0f172a;
+    border: 1.5px solid #334155;
+    border-radius: 7px;
+    padding: 6px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .loco-card.selected-station {
+    border-color: #eab308;
+    background: rgba(234, 179, 8, 0.16);
+  }
+  .loco-card.selected-company {
+    border-color: #f97316;
+    background: rgba(249, 115, 22, 0.16);
+  }
+  .loco-title { font-size: 11px; font-weight: bold; white-space: nowrap; }
+
+  .march-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #1c1917, #0c0a09);
+    border: 1.5px solid #b45309;
+    border-radius: 10px;
+    padding: 5px 10px;
+    box-shadow: inset 0 1px 4px rgba(251, 191, 36, 0.25), 0 2px 6px rgba(0, 0, 0, 0.6);
+    touch-action: none;
+  }
+  .joy-label {
+    font-size: 9px;
+    font-weight: bold;
+    color: #94a3b8;
+    min-width: 24px;
+    text-align: center;
+  }
+  .joy-label.rev { color: #86efac; }
+  .joy-label.fwd { color: #7dd3fc; }
+  .march-track {
+    position: relative;
+    width: 120px;
+    height: 38px;
+    background: linear-gradient(180deg, #09090b, #1c1917);
+    border: 1px solid #78350f;
+    border-radius: 19px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.85);
+    touch-action: none;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .march-track:active { cursor: grabbing; }
+  .march-slot {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    height: 4px;
+    background: #451a03;
+    border-radius: 2px;
+    box-shadow: inset 0 1px 2px #000;
+  }
+  .march-center-mark {
+    position: absolute;
+    left: 50%;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    transform: translateX(-50%);
+    background: rgba(251, 191, 36, 0.45);
+  }
+  .march-handle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 32px;
+    height: 32px;
+    margin-left: -16px;
+    margin-top: -16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fef08a, #d97706 55%, #78350f);
+    border: 2px solid #451a03;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.85), inset 0 1px 3px rgba(255,255,255,0.65);
+    pointer-events: none;
+    will-change: transform;
+  }
+  .march-handle.spring-back {
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .march-handle.rev-active {
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.9), 0 3px 8px rgba(0,0,0,0.85), inset 0 1px 3px rgba(255,255,255,0.7);
+  }
+  .march-handle.fwd-active {
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.9), 0 3px 8px rgba(0,0,0,0.85), inset 0 1px 3px rgba(255,255,255,0.7);
+  }
+
+  .lever-arm {
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .switch-blade {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .switch-hit {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .draggable-item { cursor: grab; touch-action: none; }
+  .draggable-item:active { cursor: grabbing; }
+  .line-label { font-size: 12px; font-weight: bold; text-anchor: middle; }
+
+  @keyframes dangerPulse {
+    0%, 100% { r: 15; opacity: 0.5; }
+    50%      { r: 23; opacity: 0.15; }
+  }
+  .shunter-pulse {
+    animation: dangerPulse 0.9s infinite;
+  }
+
+  @keyframes shakeScreen {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    20%  { transform: translate(-2px, 1.2px) rotate(-0.15deg); }
+    45%  { transform: translate(2px, -1.2px) rotate(0.15deg); }
+    70%  { transform: translate(-1px, 0.8px) rotate(-0.08deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  .crash-shake {
+    animation: shakeScreen 0.25s ease-out both;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>شبیه‌ساز پارکینگ — ایستگاه تهران</h1>
+  <div class="badge" id="routeBadge">مسیر سبز: خط ۱ پارکینگ</div>
+</header>
+
+<div class="toolbar">
+  <span>سوزن:</span>
+  <div id="quickBtns" style="display:flex; gap:3px;"></div>
+</div>
+
+<div class="toolbar" style="background:#0f172a;">
+  <button class="btn-sig" id="sigBtn" onclick="cycleSignal()">🚦 چراغ S25: قرمز</button>
+  <button class="btn-add-car" onclick="changeCoachCount(1)">➕ واگن دیزل</button>
+  <button class="btn-rem-car" onclick="changeCoachCount(-1)">➖ واگن دیزل</button>
+  <button class="btn-add-line" onclick="changeParkedLineCoaches(1)">➕ واگن خط</button>
+  <button class="btn-rem-line" onclick="changeParkedLineCoaches(-1)">➖ واگن خط</button>
+  <button class="btn-reset" onclick="resetSim()">↺ بازنشانی</button>
+  <span id="speedBadge" style="margin-right:auto; color:#facc15; font-weight:bold; font-size:10px;">سرعت: ۰</span>
+</div>
+
+<div class="canvas-wrap" id="canvasWrap">
+  <svg id="simSvg" viewBox="0 0 760 1185" preserveAspectRatio="xMidYMid meet" focusable="false"></svg>
+</div>
+
+<div class="driver-dock">
+  <div class="march-box">
+    <span class="joy-label fwd">جلو</span>
+    <div class="march-track" id="marchTrack" title="مارش برنجی جوی‌استیک">
+      <div class="march-slot"></div>
+      <div class="march-center-mark"></div>
+      <div class="march-handle spring-back" id="marchHandle"></div>
+    </div>
+    <span class="joy-label rev">عقب</span>
+  </div>
+  <div class="loco-card selected-station" id="cardStation" onclick="selectTrain('station')">
+    <span class="loco-title" id="stationCardTitle" style="color:#facc15;">🟡 دیزل ایستگاه (۲)</span>
+  </div>
+  <div class="loco-card" id="cardCompany" onclick="selectTrain('company')">
+    <span class="loco-title" id="companyCardTitle" style="color:#fb923c;">🟠 دیزل شرکت (۲)</span>
+  </div>
+</div>
+
+<script>
+const switches = {
+  P1:  { state: 'R', x: 185, y: 975, lx: 24,  ly: 6, leftSeg: 'silo_curve', rightSeg: 'main_p1_p2', sampleOffset: 14 },
+  P2:  { state: 'L', x: 185, y: 770, lx: -24, ly: 0, leftSeg: 'main_p2_p4', rightSeg: 'p2_to_p3',   sampleOffset: 14 },
+  P4:  { state: 'L', x: 185, y: 585, lx: 24,  ly: 6, leftSeg: 'main_p4_p7', rightSeg: 'p4_to_p8',   sampleOffset: 18 },
+  P7:  { state: 'L', x: 185, y: 455, lx: -24, ly: 0, leftSeg: 'p7_to_1',    rightSeg: 'p7_to_2',    sampleOffset: 16 },
+  P8:  { state: 'L', x: 255, y: 438, lx: 24,  ly: 6, leftSeg: 'p8_to_3',    rightSeg: 'p8_to_4',    sampleOffset: 15 },
+  P3:  { state: 'L', x: 350, y: 712, lx: 24,  ly: 6, leftSeg: 'p3_to_p6',   rightSeg: 'p3_to_p5',   sampleOffset: 12 },
+  P6:  { state: 'L', x: 350, y: 530, lx: -24, ly: 0, leftSeg: 'p6_to_5',    rightSeg: 'p6_to_p9',   sampleOffset: 18 },
+  P9:  { state: 'L', x: 395, y: 428, lx: 24,  ly: 6, leftSeg: 'p9_to_6',    rightSeg: 'p9_to_7',    sampleOffset: 15 },
+  P5:  { state: 'L', x: 468, y: 650, lx: 24,  ly: 6, leftSeg: 'p5_to_8',    rightSeg: 'p5_to_p10',  sampleOffset: 12 },
+  P10: { state: 'L', x: 518, y: 590, lx: 24,  ly: 6, leftSeg: 'p10_to_9',   rightSeg: 'p10_to_p11', sampleOffset: 12 },
+  P11: { state: 'L', x: 568, y: 530, lx: 24,  ly: 6, leftSeg: 'p11_to_10',  rightSeg: 'p11_to_p12', sampleOffset: 12 },
+  P12: { state: 'L', x: 618, y: 470, lx: 24,  ly: 6, leftSeg: 'p12_to_11',  rightSeg: 'p12_to_p13', sampleOffset: 12 },
+  P13: { state: 'L', x: 668, y: 410, lx: 24,  ly: 6, leftSeg: 'p13_to_12',  rightSeg: 'p13_to_13',  sampleOffset: 12 }
+};
+
+function getInitialDegagePoints() {
+  return [
+    { id: 'P1',  x: 155,   y: 905 },
+    { id: 'P2',  x: 206,   y: 718 },
+    { id: 'P4',  x: 206,   y: 520 },
+    { id: 'P7',  x: 180,   y: 385 },
+    { id: 'P8',  x: 277.5, y: 375 },
+    { id: 'P3',  x: 382,   y: 675 },
+    { id: 'P6',  x: 363,   y: 475 },
+    { id: 'P9',  x: 412.5, y: 375 },
+    { id: 'P5',  x: 497,   y: 585 },
+    { id: 'P10', x: 544,   y: 525 },
+    { id: 'P11', x: 591,   y: 465 },
+    { id: 'P12', x: 638,   y: 405 },
+    { id: 'P13', x: 682.5, y: 345 }
+  ];
+}
+
+let degagePoints = getInitialDegagePoints();
+let signalPos = { x: 162, y: 1012 };
+
+const parkingLines = [
+  { id: 'سیلو', x: 75,  topY: 70, isSilo: true },
+  { id: 1,      x: 155, topY: 60 },
+  { id: 2,      x: 205, topY: 60 },
+  { id: 3,      x: 255, topY: 60 },
+  { id: 4,      x: 300, topY: 60, hasPit: true },
+  { id: 5,      x: 345, topY: 60 },
+  { id: 6,      x: 390, topY: 60, hasPit: true },
+  { id: 7,      x: 435, topY: 60 },
+  { id: 8,      x: 480, topY: 60 },
+  { id: 9,      x: 525, topY: 60 },
+  { id: 10,     x: 570, topY: 60 },
+  { id: 11,     x: 615, topY: 60 },
+  { id: 12,     x: 660, topY: 60 },
+  { id: 13,     x: 705, topY: 60 }
+];
+
+const parkedCoachesConfig = {
+  'سیلو': { count: 8, stripe: '#d97706' },
+  1:      { count: 6, stripe: '#0284c7' },
+  3:      { count: 5, stripe: '#0284c7' },
+  7:      { count: 4, stripe: '#0284c7' }
+};
+
+function getInitialParkedConfig() {
+  return {
+    'سیلو': { count: 8, stripe: '#d97706' },
+    1:      { count: 6, stripe: '#0284c7' },
+    3:      { count: 5, stripe: '#0284c7' },
+    7:      { count: 4, stripe: '#0284c7' }
+  };
+}
+
+function isLineBlocked(lineKey) {
+  const cfg = parkedCoachesConfig[lineKey];
+  return !!(cfg && cfg.count > 0);
+}
+
+function changeParkedLineCoaches(delta) {
+  const activeRoute = getCurrentSwitchSegKeys();
+  const lineKey = activeRoute.line;
+  if (!parkedCoachesConfig[lineKey]) {
+    parkedCoachesConfig[lineKey] = {
+      count: 0,
+      stripe: lineKey === 'سیلو' ? '#d97706' : '#0284c7'
+    };
+  }
+  const nextCount = parkedCoachesConfig[lineKey].count + delta;
+  if (nextCount < 0 || nextCount > 12) return;
+  parkedCoachesConfig[lineKey].count = nextCount;
+
+  Object.values(trains).forEach(t => {
+    const maxLen = getMaxHeadForTrain(t);
+    if (t.headDist > maxLen) {
+      t.headDist = Math.max(getTrainRearPad(t) + 1, maxLen);
+      t.vel = 0;
+    }
+  });
+  render();
+}
+
+const inspectionPits = [
+  { line: 4, x: 300, topY: 85, bottomY: 350, label: 'خط ۴ (کانال‌دار)' },
+  { line: 6, x: 390, topY: 85, bottomY: 345, label: 'خط ۶ (کانال‌دار)' }
+];
+
+const routePresets = {
+  'سیلو': { P1:'L' },
+  1:      { P1:'R', P2:'L', P4:'L', P7:'L' },
+  2:      { P1:'R', P2:'L', P4:'L', P7:'R' },
+  3:      { P1:'R', P2:'L', P4:'R', P8:'L' },
+  4:      { P1:'R', P2:'L', P4:'R', P8:'R' },
+  5:      { P1:'R', P2:'R', P3:'L', P6:'L' },
+  6:      { P1:'R', P2:'R', P3:'L', P6:'R', P9:'L' },
+  7:      { P1:'R', P2:'R', P3:'L', P6:'R', P9:'R' },
+  8:      { P1:'R', P2:'R', P3:'R', P5:'L' },
+  9:      { P1:'R', P2:'R', P3:'R', P5:'R', P10:'L' },
+  10:     { P1:'R', P2:'R', P3:'R', P5:'R', P10:'R', P11:'L' },
+  11:     { P1:'R', P2:'R', P3:'R', P5:'R', P10:'R', P11:'R', P12:'L' },
+  12:     { P1:'R', P2:'R', P3:'R', P5:'R', P10:'R', P11:'R', P12:'R', P13:'L' },
+  13:     { P1:'R', P2:'R', P3:'R', P5:'R', P10:'R', P11:'R', P12:'R', P13:'R' }
+};
+
+let smokeParticles = [];
+let frameCounter = 0;
+let lastFlashOn = true;
+let lastTimestamp = performance.now();
+
+function proj(x, y) {
+  return { x: x - 10, y: y };
+}
+
+function clientToSvgCoords(clientX, clientY) {
+  const svg = document.getElementById('simSvg');
+  const pt = svg.createSVGPoint();
+  pt.x = clientX;
+  pt.y = clientY;
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return { x: 0, y: 0 };
+  const svgPt = pt.matrixTransform(ctm.inverse());
+  return { x: svgPt.x + 10, y: svgPt.y };
+}
+
+let dragItem = null;
+let dragMoved = false;
+
+function startDragSignal(evt) {
+  evt.preventDefault();
+  evt.stopPropagation();
+  const c = clientToSvgCoords(evt.clientX, evt.clientY);
+  dragItem = { type: 'signal', startX: c.x, startY: c.y };
+  dragMoved = false;
+}
+
+function startDragDegage(idx, evt) {
+  evt.preventDefault();
+  evt.stopPropagation();
+  const c = clientToSvgCoords(evt.clientX, evt.clientY);
+  dragItem = { type: 'degage', idx, startX: c.x, startY: c.y };
+  dragMoved = false;
+}
+
+window.addEventListener('pointermove', (evt) => {
+  if (!dragItem) return;
+  evt.preventDefault();
+  const c = clientToSvgCoords(evt.clientX, evt.clientY);
+  if (Math.hypot(c.x - dragItem.startX, c.y - dragItem.startY) > 3) {
+    dragMoved = true;
+  }
+  const clampedX = Math.max(30, Math.min(735, c.x));
+  const clampedY = Math.max(35, Math.min(1160, c.y));
+  if (dragItem.type === 'signal') {
+    signalPos.x = clampedX;
+    signalPos.y = clampedY;
+  } else if (dragItem.type === 'degage') {
+    degagePoints[dragItem.idx].x = clampedX;
+    degagePoints[dragItem.idx].y = clampedY;
+  }
+  render();
+});
+
+window.addEventListener('pointerup', () => {
+  if (!dragItem) return;
+  const item = dragItem;
+  dragItem = null;
+  if (item.type === 'signal' && !dragMoved) {
+    cycleSignal();
+  }
+});
+
+function sampleCubic(p0, c1, c2, p3, steps = 20) {
+  const out = [];
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const mt = 1 - t;
+    const x = mt*mt*mt*p0[0] + 3*mt*mt*t*c1[0] + 3*mt*t*t*c2[0] + t*t*t*p3[0];
+    const y = mt*mt*mt*p0[1] + 3*mt*mt*t*c1[1] + 3*mt*t*t*c2[1] + t*t*t*p3[1];
+    out.push([x, y]);
+  }
+  return out;
+}
+
+const curvedSegments = {
+  main_start:   { type: 'line', pts: [[185,1165], [185,975]] },
+  main_p1_p2:   { type: 'line', pts: [[185,975],  [185,770]] },
+  main_p2_p4:   { type: 'line', pts: [[185,770],  [185,585]] },
+  main_p4_p7:   { type: 'line', pts: [[185,585],  [185,455]] },
+
+  silo_curve:   { type: 'cubic', p0:[185,975], c1:[155,935], c2:[75,895],  p3:[75,785] },
+  silo_top:     { type: 'line',  pts: [[75,785], [75,70]] },
+
+  p7_to_1:      { type: 'cubic', p0:[185,455], c1:[172,434], c2:[155,418], p3:[155,385] },
+  line_1_top:   { type: 'line',  pts: [[155,385], [155,60]] },
+  p7_to_2:      { type: 'cubic', p0:[185,455], c1:[195,434], c2:[205,418], p3:[205,385] },
+  line_2_top:   { type: 'line',  pts: [[205,385], [205,60]] },
+
+  p4_to_p8:     { type: 'cubic', p0:[185,585], c1:[205,542], c2:[255,515], p3:[255,438] },
+  p8_to_3:      { type: 'line',  pts: [[255,438], [255,375]] },
+  line_3_top:   { type: 'line',  pts: [[255,375], [255,60]] },
+  p8_to_4:      { type: 'cubic', p0:[255,438], c1:[272,414], c2:[300,400], p3:[300,375] },
+  line_4_top:   { type: 'line',  pts: [[300,375], [300,60]] },
+
+  p2_to_p3:     { type: 'cubic', p0:[185,770], c1:[220,738], c2:[295,730], p3:[350,712] },
+
+  p3_to_p6:     { type: 'cubic', p0:[350,712], c1:[364,680], c2:[350,625], p3:[350,530] },
+  p6_to_5:      { type: 'cubic', p0:[350,530], c1:[347,498], c2:[345,470], p3:[345,435] },
+  line_5_top:   { type: 'line',  pts: [[345,435], [345,60]] },
+  p6_to_p9:     { type: 'cubic', p0:[350,530], c1:[368,495], c2:[395,480], p3:[395,428] },
+  p9_to_6:      { type: 'cubic', p0:[395,428], c1:[392,406], c2:[390,390], p3:[390,368] },
+  line_6_top:   { type: 'line',  pts: [[390,368], [390,60]] },
+  p9_to_7:      { type: 'cubic', p0:[395,428], c1:[412,406], c2:[435,392], p3:[435,368] },
+  line_7_top:   { type: 'line',  pts: [[435,368], [435,60]] },
+
+  p3_to_p5:     { type: 'cubic', p0:[350,712], c1:[390,698], c2:[426,678], p3:[468,650] },
+  p5_to_p10:    { type: 'line',  pts: [[468,650], [518,590]] },
+  p10_to_p11:   { type: 'line',  pts: [[518,590], [568,530]] },
+  p11_to_p12:   { type: 'line',  pts: [[568,530], [618,470]] },
+  p12_to_p13:   { type: 'line',  pts: [[618,470], [668,410]] },
+
+  p5_to_8:      { type: 'cubic', p0:[468,650], c1:[480,624], c2:[480,600], p3:[480,570] },
+  line_8_top:   { type: 'line',  pts: [[480,570], [480,60]] },
+
+  p10_to_9:     { type: 'cubic', p0:[518,590], c1:[528,564], c2:[525,540], p3:[525,510] },
+  line_9_top:   { type: 'line',  pts: [[525,510], [525,60]] },
+
+  p11_to_10:    { type: 'cubic', p0:[568,530], c1:[576,504], c2:[570,480], p3:[570,450] },
+  line_10_top:  { type: 'line',  pts: [[570,450], [570,60]] },
+
+  p12_to_11:    { type: 'cubic', p0:[618,470], c1:[624,444], c2:[615,420], p3:[615,390] },
+  line_11_top:  { type: 'line',  pts: [[615,390], [615,60]] },
+
+  p13_to_12:    { type: 'cubic', p0:[668,410], c1:[670,385], c2:[660,362], p3:[660,335] },
+  line_12_top:  { type: 'line',  pts: [[660,335], [660,60]] },
+
+  p13_to_13:    { type: 'cubic', p0:[668,410], c1:[690,385], c2:[705,362], p3:[705,335] },
+  line_13_top:  { type: 'line',  pts: [[705,335], [705,60]] }
+};
+
+const continuousBaseBranches = [
+  ['main_start', 'main_p1_p2', 'main_p2_p4', 'main_p4_p7', 'p7_to_1', 'line_1_top'],
+  ['silo_curve', 'silo_top'],
+  ['p7_to_2', 'line_2_top'],
+  ['p4_to_p8', 'p8_to_3', 'line_3_top'],
+  ['p8_to_4', 'line_4_top'],
+  ['p2_to_p3', 'p3_to_p6', 'p6_to_5', 'line_5_top'],
+  ['p6_to_p9', 'p9_to_6', 'line_6_top'],
+  ['p9_to_7', 'line_7_top'],
+  ['p3_to_p5', 'p5_to_p10', 'p10_to_p11', 'p11_to_p12', 'p12_to_p13', 'p13_to_13', 'line_13_top'],
+  ['p5_to_8', 'line_8_top'],
+  ['p10_to_9', 'line_9_top'],
+  ['p11_to_10', 'line_10_top'],
+  ['p12_to_11', 'line_11_top'],
+  ['p13_to_12', 'line_12_top']
+];
+
+function compileSegments(segKeys) {
+  let pts = [];
+  segKeys.forEach((k, idx) => {
+    const seg = curvedSegments[k];
+    if (seg.type === 'line') {
+      if (idx === 0) pts.push(seg.pts[0]);
+      pts.push(seg.pts[1]);
+    } else {
+      if (idx === 0) pts.push(seg.p0);
+      pts.push(...sampleCubic(seg.p0, seg.c1, seg.c2, seg.p3, 20));
+    }
+  });
+  return pts;
+}
+
+function getSegmentBladeAngle(segKey, offsetDist = 14) {
+  const pts = compileSegments([segKey]);
+  let acc = 0;
+  const p0 = proj(pts[0][0], pts[0][1]);
+  let pEnd = proj(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = proj(pts[i][0], pts[i][1]);
+    const b = proj(pts[i+1][0], pts[i+1][1]);
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    if (acc + d >= offsetDist) {
+      const r = (offsetDist - acc) / Math.max(d, 0.001);
+      pEnd = { x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r };
+      break;
+    }
+    acc += d;
+  }
+  return Math.atan2(pEnd.x - p0.x, -(pEnd.y - p0.y)) * 180 / Math.PI;
+}
+
+function getCurrentSwitchSegKeys() {
+  const keys = ['main_start'];
+  if (switches.P1.state === 'L') {
+    keys.push('silo_curve', 'silo_top');
+    return { line: 'سیلو', keys, label: 'خط سیلو (مستقل)' };
+  }
+  keys.push('main_p1_p2');
+  if (switches.P2.state === 'L') {
+    keys.push('main_p2_p4');
+    if (switches.P4.state === 'L') {
+      keys.push('main_p4_p7');
+      if (switches.P7.state === 'L') {
+        keys.push('p7_to_1', 'line_1_top');
+        return { line: 1, keys, label: 'خط ۱ پارکینگ' };
+      } else {
+        keys.push('p7_to_2', 'line_2_top');
+        return { line: 2, keys, label: 'خط ۲ پارکینگ' };
+      }
+    } else {
+      keys.push('p4_to_p8');
+      if (switches.P8.state === 'L') {
+        keys.push('p8_to_3', 'line_3_top');
+        return { line: 3, keys, label: 'خط ۳ پارکینگ' };
+      } else {
+        keys.push('p8_to_4', 'line_4_top');
+        return { line: 4, keys, label: 'خط ۴ (کانال‌دار)' };
+      }
+    }
+  } else {
+    keys.push('p2_to_p3');
+    if (switches.P3.state === 'L') {
+      keys.push('p3_to_p6');
+      if (switches.P6.state === 'L') {
+        keys.push('p6_to_5', 'line_5_top');
+        return { line: 5, keys, label: 'خط ۵ پارکینگ' };
+      } else {
+        keys.push('p6_to_p9');
+        if (switches.P9.state === 'L') {
+          keys.push('p9_to_6', 'line_6_top');
+          return { line: 6, keys, label: 'خط ۶ (کانال‌دار)' };
+        } else {
+          keys.push('p9_to_7', 'line_7_top');
+          return { line: 7, keys, label: 'خط ۷ پارکینگ' };
+        }
+      }
+    } else {
+      keys.push('p3_to_p5');
+      if (switches.P5.state === 'L') {
+        keys.push('p5_to_8', 'line_8_top');
+        return { line: 8, keys, label: 'خط ۸ پارکینگ' };
+      }
+      keys.push('p5_to_p10');
+      if (switches.P10.state === 'L') {
+        keys.push('p10_to_9', 'line_9_top');
+        return { line: 9, keys, label: 'خط ۹ پارکینگ' };
+      }
+      keys.push('p10_to_p11');
+      if (switches.P11.state === 'L') {
+        keys.push('p11_to_10', 'line_10_top');
+        return { line: 10, keys, label: 'خط ۱۰ پارکینگ' };
+      }
+      keys.push('p11_to_p12');
+      if (switches.P12.state === 'L') {
+        keys.push('p12_to_11', 'line_11_top');
+        return { line: 11, keys, label: 'خط ۱۱ پارکینگ' };
+      }
+      keys.push('p12_to_p13');
+      if (switches.P13.state === 'L') {
+        keys.push('p13_to_12', 'line_12_top');
+        return { line: 12, keys, label: 'خط ۱۲ پارکینگ' };
+      } else {
+        keys.push('p13_to_13', 'line_13_top');
+        return { line: 13, keys, label: 'خط ۱۳ پارکینگ' };
+      }
+    }
+  }
+}
+
+function getActiveGreenRoute() {
+  const info = getCurrentSwitchSegKeys();
+  const blocked = isLineBlocked(info.line);
+  return { line: info.line, points: compileSegments(info.keys), label: info.label, blocked };
+}
+
+function getPointAtDistance(points, targetDist) {
+  let traveled = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const segLen = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    if (traveled + segLen >= targetDist) {
+      const ratio = (targetDist - traveled) / Math.max(segLen, 0.001);
+      const x = p1[0] + (p2[0] - p1[0]) * ratio;
+      const y = p1[1] + (p2[1] - p1[1]) * ratio;
+      const pr1 = proj(p1[0], p1[1]);
+      const pr2 = proj(p2[0], p2[1]);
+      const angle = Math.atan2(pr2.y - pr1.y, pr2.x - pr1.x) * 180 / Math.PI;
+      const pr = proj(x, y);
+      return { x: pr.x, y: pr.y, angle };
+    }
+    traveled += segLen;
+  }
+  const last = points[points.length - 1];
+  const prev = points[points.length - 2];
+  const prL = proj(last[0], last[1]);
+  const prP = proj(prev[0], prev[1]);
+  return {
+    x: prL.x,
+    y: prL.y,
+    angle: Math.atan2(prL.y - prP.y, prL.x - prP.x) * 180 / Math.PI
+  };
+}
+
+function getTotalPathLength(points) {
+  let len = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    len += Math.hypot(points[i+1][0] - points[i][0], points[i+1][1] - points[i][1]);
+  }
+  return len;
+}
+
+function getSegmentEndLengths(segKeys) {
+  const out = [];
+  let acc = 0;
+  segKeys.forEach(k => {
+    const pts = compileSegments([k]);
+    acc += getTotalPathLength(pts);
+    out.push({ key: k, endDist: acc });
+  });
+  return out;
+}
+
+function getSegmentAtDist(segKeys, dist) {
+  const lens = getSegmentEndLengths(segKeys);
+  for (const item of lens) {
+    if (dist <= item.endDist) return item.key;
+  }
+  return segKeys[segKeys.length - 1];
+}
+
+function getLineIdFromSegKeys(segKeys) {
+  const last = segKeys[segKeys.length - 1];
+  if (last === 'silo_top') return 'سیلو';
+  const m = last.match(/^line_(\d+)_top$/);
+  return m ? Number(m[1]) : null;
+}
+
+function getMaxHeadForTrain(trainObj) {
+  const totalLen = getTotalPathLength(trainObj.pathPoints);
+  const lineId = getLineIdFromSegKeys(trainObj.segKeys);
+  const cfg = lineId !== null ? parkedCoachesConfig[lineId] : null;
+  if (cfg && cfg.count > 0) {
+    return totalLen - (cfg.count * 29 + 20);
+  }
+  return totalLen - 14;
+}
+
+function getTrainCarOffsets(trainObj) {
+  const cars = [];
+  for (let i = 0; i < trainObj.coachCount; i++) {
+    cars.push({ type: 'coach', offset: i * 29, len: 26 });
+  }
+  const locoOffset = trainObj.coachCount > 0 ? (trainObj.coachCount - 1) * 29 + 30 : 0;
+  cars.push({ type: 'loco', offset: locoOffset, len: 28 });
+  return cars;
+}
+
+function getTrainLocoOffset(trainObj) {
+  return trainObj.coachCount > 0 ? (trainObj.coachCount - 1) * 29 + 30 : 0;
+}
+
+function getTrainRearPad(trainObj) {
+  return getTrainLocoOffset(trainObj) + 14;
+}
+
+function syncTrainPathWithSwitches(trainObj) {
+  const locoOff = getTrainLocoOffset(trainObj);
+  const tailDist = Math.max(0, trainObj.headDist - locoOff);
+  const currentHeadSeg = getSegmentAtDist(trainObj.segKeys, trainObj.headDist);
+  const currentTailSeg = getSegmentAtDist(trainObj.segKeys, tailDist);
+
+  if (trainObj.headDist < P1_PATH_DIST) {
+    const newInfo = getCurrentSwitchSegKeys();
+    trainObj.segKeys = [...newInfo.keys];
+    trainObj.pathPoints = compileSegments(trainObj.segKeys);
+    return;
+  }
+
+  if (currentTailSeg === 'silo_curve' || currentTailSeg === 'silo_top' ||
+      currentHeadSeg === 'silo_curve' || currentHeadSeg === 'silo_top') {
+    trainObj.segKeys = ['main_start', 'silo_curve', 'silo_top'];
+    trainObj.pathPoints = compileSegments(trainObj.segKeys);
+    return;
+  }
+
+  const newParkingKeys = [];
+  newParkingKeys.push('main_start', 'main_p1_p2');
+  if (switches.P2.state === 'L') {
+    newParkingKeys.push('main_p2_p4');
+    if (switches.P4.state === 'L') {
+      newParkingKeys.push('main_p4_p7');
+      newParkingKeys.push(switches.P7.state === 'L' ? 'p7_to_1' : 'p7_to_2');
+      newParkingKeys.push(switches.P7.state === 'L' ? 'line_1_top' : 'line_2_top');
+    } else {
+      newParkingKeys.push('p4_to_p8');
+      newParkingKeys.push(switches.P8.state === 'L' ? 'p8_to_3' : 'p8_to_4');
+      newParkingKeys.push(switches.P8.state === 'L' ? 'line_3_top' : 'line_4_top');
+    }
+  } else {
+    newParkingKeys.push('p2_to_p3');
+    if (switches.P3.state === 'L') {
+      newParkingKeys.push('p3_to_p6');
+      if (switches.P6.state === 'L') {
+        newParkingKeys.push('p6_to_5', 'line_5_top');
+      } else {
+        newParkingKeys.push('p6_to_p9');
+        newParkingKeys.push(switches.P9.state === 'L' ? 'p9_to_6' : 'p9_to_7');
+        newParkingKeys.push(switches.P9.state === 'L' ? 'line_6_top' : 'line_7_top');
+      }
+    } else {
+      newParkingKeys.push('p3_to_p5');
+      if (switches.P5.state === 'L') {
+        newParkingKeys.push('p5_to_8', 'line_8_top');
+      } else {
+        newParkingKeys.push('p5_to_p10');
+        if (switches.P10.state === 'L') {
+          newParkingKeys.push('p10_to_9', 'line_9_top');
+        } else {
+          newParkingKeys.push('p10_to_p11');
+          if (switches.P11.state === 'L') {
+            newParkingKeys.push('p11_to_10', 'line_10_top');
+          } else {
+            newParkingKeys.push('p11_to_p12');
+            if (switches.P12.state === 'L') {
+              newParkingKeys.push('p12_to_11', 'line_11_top');
+            } else {
+              newParkingKeys.push('p12_to_p13');
+              newParkingKeys.push(switches.P13.state === 'L' ? 'p13_to_12' : 'p13_to_13');
+              newParkingKeys.push(switches.P13.state === 'L' ? 'line_12_top' : 'line_13_top');
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const headIdxInOld = trainObj.segKeys.indexOf(currentHeadSeg);
+  const headIdxInNew = newParkingKeys.indexOf(currentHeadSeg);
+
+  if (headIdxInOld !== -1 && headIdxInNew !== -1) {
+    const mergedKeys = [
+      ...trainObj.segKeys.slice(0, headIdxInOld + 1),
+      ...newParkingKeys.slice(headIdxInNew + 1)
+    ];
+    trainObj.segKeys = mergedKeys;
+    trainObj.pathPoints = compileSegments(trainObj.segKeys);
+  }
+}
+
+const switchBranchMap = {
+  P1:  { L: 'silo_curve', R: 'main_p1_p2' },
+  P2:  { L: 'main_p2_p4', R: 'p2_to_p3' },
+  P4:  { L: 'main_p4_p7', R: 'p4_to_p8' },
+  P7:  { L: 'p7_to_1',    R: 'p7_to_2' },
+  P8:  { L: 'p8_to_3',    R: 'p8_to_4' },
+  P3:  { L: 'p3_to_p6',   R: 'p3_to_p5' },
+  P6:  { L: 'p6_to_5',    R: 'p6_to_p9' },
+  P9:  { L: 'p9_to_6',    R: 'p9_to_7' },
+  P5:  { L: 'p5_to_8',    R: 'p5_to_p10' },
+  P10: { L: 'p10_to_9',   R: 'p10_to_p11' },
+  P11: { L: 'p11_to_10',  R: 'p11_to_p12' },
+  P12: { L: 'p12_to_11',  R: 'p12_to_p13' },
+  P13: { L: 'p13_to_12',  R: 'p13_to_13' }
+};
+
+function checkReverseSwitchLock(trainObj, oldHead, newHead) {
+  const locoOff = getTrainLocoOffset(trainObj);
+  const segLens = getSegmentEndLengths(trainObj.segKeys);
+  for (let i = 1; i < segLens.length; i++) {
+    const boundaryDist = segLens[i - 1].endDist;
+    const enteringSeg = segLens[i].key;
+    const oldTail = oldHead - locoOff;
+    const newTail = newHead - locoOff;
+    const crossedBoundary = (oldHead >= boundaryDist && newHead < boundaryDist) ||
+                            (oldTail >= boundaryDist && newTail < boundaryDist);
+    if (crossedBoundary) {
+      for (const [swKey, branches] of Object.entries(switchBranchMap)) {
+        if (branches.L === enteringSeg && switches[swKey].state !== 'L') {
+          return { blocked: true, swKey, stopDist: Math.max(oldHead, boundaryDist) };
+        }
+        if (branches.R === enteringSeg && switches[swKey].state !== 'R') {
+          return { blocked: true, swKey, stopDist: Math.max(oldHead, boundaryDist) };
+        }
+      }
+    }
+  }
+  return { blocked: false };
+}
+
+const initialStationKeys = ['main_start', 'main_p1_p2', 'main_p2_p4', 'main_p4_p7', 'p7_to_1', 'line_1_top'];
+const initialCompanyKeys = ['main_start', 'silo_curve', 'silo_top'];
+
+const trains = {
+  station: {
+    id: 'station',
+    name: 'دیزل ایستگاه',
+    coachCount: 2,
+    segKeys: [...initialStationKeys],
+    pathPoints: compileSegments(initialStationKeys),
+    headDist: 340,
+    vel: 0,
+    colorMain: '#facc15',
+    colorDark: '#ca8a04',
+    colorStroke: '#854d0e',
+    shunter: { state: 'standing', fallenX: 0, fallenY: 0, fallAngle: 82 }
+  },
+  company: {
+    id: 'company',
+    name: 'دیزل شرکت',
+    coachCount: 2,
+    segKeys: [...initialCompanyKeys],
+    pathPoints: compileSegments(initialCompanyKeys),
+    headDist: 540,
+    vel: 0,
+    colorMain: '#fb923c',
+    colorDark: '#ea580c',
+    colorStroke: '#9a3412',
+    shunter: { state: 'standing', fallenX: 0, fallenY: 0, fallAngle: 82 }
+  }
+};
+
+let selectedTrainId = 'station';
+let dwarfSignalState = 'red';
+let holdDir = 0;
+let crashEffects = [];
+
+const S25_PATH_DIST = 153;
+const P1_PATH_DIST = 190;
+const TRAIN_FRONT_PAD = 13;
+
+const marchTrack = document.getElementById('marchTrack');
+const marchHandle = document.getElementById('marchHandle');
+let isDraggingMarch = false;
+
+function updateMarchVisual(normVal) {
+  const maxOffset = 42;
+  const px = normVal * maxOffset;
+  marchHandle.style.transform = `translate3d(${px}px, 0, 0)`;
+  marchHandle.classList.toggle('rev-active', normVal > 0.06);
+  marchHandle.classList.toggle('fwd-active', normVal < -0.06);
+}
+
+function setMarch(val) {
+  holdDir = Math.max(-1, Math.min(1, val));
+  updateMarchVisual(holdDir);
+}
+
+function handleMarchPointer(clientX) {
+  const rect = marchTrack.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const maxOffset = rect.width / 2 - 18;
+  let norm = (clientX - centerX) / maxOffset;
+  norm = Math.max(-1, Math.min(1, norm));
+  if (Math.abs(norm) < 0.06) norm = 0;
+  setMarch(norm);
+}
+
+marchTrack.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  isDraggingMarch = true;
+  marchHandle.classList.remove('spring-back');
+  marchTrack.setPointerCapture(e.pointerId);
+  handleMarchPointer(e.clientX);
+});
+
+marchTrack.addEventListener('pointermove', (e) => {
+  if (!isDraggingMarch) return;
+  e.preventDefault();
+  handleMarchPointer(e.clientX);
+});
+
+function releaseMarch() {
+  if (!isDraggingMarch) return;
+  isDraggingMarch = false;
+  marchHandle.classList.add('spring-back');
+  setMarch(0);
+}
+
+marchTrack.addEventListener('pointerup', releaseMarch);
+marchTrack.addEventListener('pointercancel', releaseMarch);
+
+function updateTrainCardLabels() {
+  document.getElementById('stationCardTitle').textContent = `🟡 دیزل ایستگاه (${trains.station.coachCount})`;
+  document.getElementById('companyCardTitle').textContent = `🟠 دیزل شرکت (${trains.company.coachCount})`;
+}
+
+function triggerShunterFall(trainObj, impactX, impactY) {
+  const s = trainObj.shunter;
+  if (s.state === 'fallen') return;
+  s.state = 'fallen';
+  s.fallenX = impactX + 12;
+  s.fallenY = impactY + 4;
+  s.fallAngle = 84;
+
+  for (let i = 0; i < 12; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 0.8 + Math.random() * 2.4;
+    crashEffects.push({
+      x: s.fallenX,
+      y: s.fallenY,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      r: 2 + Math.random() * 2,
+      color: i % 2 === 0 ? '#38bdf8' : '#ef4444',
+      life: 18 + Math.floor(Math.random() * 10)
+    });
+  }
+
+  const wrap = document.getElementById('canvasWrap');
+  wrap.classList.remove('crash-shake');
+  void wrap.offsetWidth;
+  wrap.classList.add('crash-shake');
+}
+
+function changeCoachCount(delta) {
+  const t = trains[selectedTrainId];
+  const nextCount = t.coachCount + delta;
+  if (nextCount < 0 || nextCount > 12) return;
+
+  t.coachCount = nextCount;
+  const minHead = getTrainRearPad(t) + 2;
+  const maxLen = getMaxHeadForTrain(t);
+  if (t.headDist < minHead) {
+    t.headDist = Math.min(minHead, maxLen);
+  }
+
+  updateTrainCardLabels();
+  render();
+}
+
+function selectTrain(id) {
+  selectedTrainId = id;
+  marchHandle.classList.add('spring-back');
+  setMarch(0);
+  document.getElementById('cardStation').classList.toggle('selected-station', id === 'station');
+  document.getElementById('cardCompany').classList.toggle('selected-company', id === 'company');
+  render();
+}
+
+function cycleSignal(evt) {
+  if (evt) {
+    evt.preventDefault();
+    evt.stopPropagation();
+  }
+  const order = ['red', 'yellow', 'yellow_flash'];
+  const nextIdx = (order.indexOf(dwarfSignalState) + 1) % order.length;
+  dwarfSignalState = order[nextIdx];
+  updateSignalUI();
+  render();
+}
+
+function updateSignalUI() {
+  const btn = document.getElementById('sigBtn');
+  if (dwarfSignalState === 'red') {
+    btn.textContent = '🚦 چراغ S25: قرمز';
+    btn.style.borderColor = '#ef4444';
+    btn.style.color = '#fca5a5';
+  } else if (dwarfSignalState === 'yellow') {
+    btn.textContent = '🚦 چراغ S25: زرد';
+    btn.style.borderColor = '#eab308';
+    btn.style.color = '#fef08a';
+  } else {
+    btn.textContent = '🚦 چراغ S25: زرد چشمک‌زن';
+    btn.style.borderColor = '#f59e0b';
+    btn.style.color = '#fde047';
+  }
+}
+
+function toggleSwitch(key, evt) {
+  if (evt) {
+    evt.preventDefault();
+    evt.stopPropagation();
+  }
+  const sPos = switches[key];
+  for (const t of Object.values(trains)) {
+    const cars = getTrainCarOffsets(t);
+    for (const c of cars) {
+      const p = getPointAtDistance(t.pathPoints, Math.max(0, t.headDist - c.offset));
+      if (Math.hypot((p.x + 10) - sPos.x, p.y - sPos.y) < 22) {
+        return;
+      }
+    }
+  }
+
+  switches[key].state = switches[key].state === 'L' ? 'R' : 'L';
+
+  syncTrainPathWithSwitches(trains.station);
+  syncTrainPathWithSwitches(trains.company);
+  render();
+}
+
+function setPreset(lineKey) {
+  const preset = routePresets[lineKey];
+  for (const [k, v] of Object.entries(preset)) {
+    if (switches[k].state !== v) {
+      const sPos = switches[k];
+      for (const t of Object.values(trains)) {
+        const cars = getTrainCarOffsets(t);
+        for (const c of cars) {
+          const p = getPointAtDistance(t.pathPoints, Math.max(0, t.headDist - c.offset));
+          if (Math.hypot((p.x + 10) - sPos.x, p.y - sPos.y) < 22) {
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  for (const [k, v] of Object.entries(preset)) {
+    switches[k].state = v;
+  }
+
+  syncTrainPathWithSwitches(trains.station);
+  syncTrainPathWithSwitches(trains.company);
+  render();
+}
+
+function resetSim() {
+  marchHandle.classList.add('spring-back');
+  setMarch(0);
+  dwarfSignalState = 'red';
+  updateSignalUI();
+  crashEffects = [];
+  smokeParticles = [];
+
+  degagePoints = getInitialDegagePoints();
+  signalPos = { x: 162, y: 1012 };
+
+  for (const [k, v] of Object.entries(routePresets[1])) {
+    switches[k].state = v;
+  }
+
+  const defaults = getInitialParkedConfig();
+  Object.keys(parkedCoachesConfig).forEach(k => delete parkedCoachesConfig[k]);
+  Object.assign(parkedCoachesConfig, defaults);
+
+  trains.station.coachCount = 2;
+  trains.station.segKeys = [...initialStationKeys];
+  trains.station.pathPoints = compileSegments(initialStationKeys);
+  trains.station.headDist = 340;
+  trains.station.vel = 0;
+  trains.station.shunter.state = 'standing';
+
+  trains.company.coachCount = 2;
+  trains.company.segKeys = [...initialCompanyKeys];
+  trains.company.pathPoints = compileSegments(initialCompanyKeys);
+  trains.company.headDist = 540;
+  trains.company.vel = 0;
+  trains.company.shunter.state = 'standing';
+
+  updateTrainCardLabels();
+  render();
+}
+
+function spawnLocoSmoke() {
+  if (smokeParticles.length > 18) return;
+  Object.values(trains).forEach(t => {
+    const isMoving = Math.abs(t.vel) > 0.15;
+    if (!isMoving && frameCounter % 18 !== 0) return;
+    if (isMoving && frameCounter % 6 !== 0) return;
+
+    const locoOff = getTrainLocoOffset(t);
+    const pos = getPointAtDistance(t.pathPoints, Math.max(0, t.headDist - locoOff));
+    smokeParticles.push({
+      x: pos.x + (Math.random() - 0.5) * 2.5,
+      y: pos.y + (Math.random() - 0.5) * 2.5,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: (Math.random() - 0.5) * 0.25,
+      r: isMoving ? 5.2 : 3.5,
+      life: 32,
+      maxLife: 32
+    });
+  });
+}
+
+function stepSimulation(now) {
+  const dt = Math.min(2.0, Math.max(0.5, (now - lastTimestamp) / 16.67));
+  lastTimestamp = now;
+
+  frameCounter++;
+  let needsRender = false;
+  const activeTrain = trains[selectedTrainId];
+
+  if (dwarfSignalState === 'yellow_flash') {
+    const flashOn = (Math.floor(now / 420) % 2) === 0;
+    if (flashOn !== lastFlashOn) {
+      lastFlashOn = flashOn;
+      needsRender = true;
+    }
+  }
+
+  if (holdDir !== 0) {
+    activeTrain.vel += holdDir * 0.32 * dt;
+    const maxV = Math.max(0.8, Math.abs(holdDir) * 4.0);
+    activeTrain.vel = Math.max(-maxV, Math.min(maxV, activeTrain.vel));
+  } else {
+    activeTrain.vel *= Math.pow(0.80, dt);
+    if (Math.abs(activeTrain.vel) < 0.05) activeTrain.vel = 0;
+  }
+
+  const otherTrain = selectedTrainId === 'station' ? trains.company : trains.station;
+  otherTrain.vel *= Math.pow(0.74, dt);
+  if (Math.abs(otherTrain.vel) < 0.08) otherTrain.vel = 0;
+
+  for (const t of Object.values(trains)) {
+    if (Math.abs(t.vel) === 0) continue;
+    needsRender = true;
+
+    const rearPad = getTrainRearPad(t);
+    const maxLen = getMaxHeadForTrain(t);
+    const minHead = rearPad + 1;
+
+    let nextHead = t.headDist + t.vel * dt;
+
+    const oldFront = t.headDist + TRAIN_FRONT_PAD;
+    const oldRear  = t.headDist - rearPad;
+    const newRear  = nextHead - rearPad;
+
+    if (dwarfSignalState === 'red' && t.vel < 0) {
+      if (oldRear >= S25_PATH_DIST && newRear < S25_PATH_DIST) {
+        nextHead = S25_PATH_DIST + rearPad;
+        t.vel = 0;
+        marchHandle.classList.add('spring-back');
+        setMarch(0);
+      }
+    }
+
+    if (t.headDist < P1_PATH_DIST && nextHead >= P1_PATH_DIST) {
+      const newInfo = getCurrentSwitchSegKeys();
+      t.segKeys = [...newInfo.keys];
+      t.pathPoints = compileSegments(t.segKeys);
+    }
+
+    if (t.vel < 0) {
+      const lockCheck = checkReverseSwitchLock(t, t.headDist, nextHead);
+      if (lockCheck.blocked) {
+        nextHead = lockCheck.stopDist;
+        t.vel = 0;
+        marchHandle.classList.add('spring-back');
+        setMarch(0);
+      }
+    }
+
+    if (nextHead > maxLen) {
+      const impactSpeed = Math.abs(t.vel);
+      nextHead = maxLen;
+      t.vel = 0;
+      marchHandle.classList.add('spring-back');
+      setMarch(0);
+      if (impactSpeed > 0.9) {
+        const endPt = getPointAtDistance(t.pathPoints, maxLen);
+        triggerShunterFall(t, endPt.x, endPt.y);
+      }
+    }
+    if (nextHead < minHead) {
+      nextHead = minHead;
+      t.vel = 0;
+      marchHandle.classList.add('spring-back');
+      setMarch(0);
+    }
+
+    const finalFront = nextHead + TRAIN_FRONT_PAD;
+
+    if (dwarfSignalState !== 'red' && t.vel < 0) {
+      const clearedDown = (oldFront >= S25_PATH_DIST && finalFront < S25_PATH_DIST);
+      if (clearedDown) {
+        dwarfSignalState = 'red';
+        updateSignalUI();
+      }
+    }
+
+    t.headDist = nextHead;
+  }
+
+  resolveTrainCollision();
+  spawnLocoSmoke();
+
+  if (smokeParticles.length > 0) {
+    smokeParticles = smokeParticles.filter(sm => sm.life > 0);
+    smokeParticles.forEach(sm => {
+      sm.x += sm.vx * dt;
+      sm.y += sm.vy * dt;
+      sm.r += 0.14 * dt;
+      sm.life -= dt;
+    });
+    needsRender = true;
+  }
+
+  if (crashEffects.length > 0) {
+    crashEffects = crashEffects.filter(fx => fx.life > 0);
+    crashEffects.forEach(fx => {
+      fx.x += fx.vx * dt;
+      fx.y += fx.vy * dt;
+      fx.life -= dt;
+    });
+    needsRender = true;
+  }
+
+  const spd = Math.round(Math.abs(activeTrain.vel) * 10);
+  document.getElementById('speedBadge').textContent = `سرعت: ${spd}`;
+
+  if (needsRender) render();
+  requestAnimationFrame(stepSimulation);
+}
+
+function resolveTrainCollision() {
+  const ptsA = trains.station.pathPoints;
+  const ptsB = trains.company.pathPoints;
+
+  const carsA = getTrainCarOffsets(trains.station);
+  const carsB = getTrainCarOffsets(trains.company);
+
+  let minDist = Infinity;
+  let contactX = 0, contactY = 0;
+
+  for (const cA of carsA) {
+    const pA = getPointAtDistance(ptsA, Math.max(0, trains.station.headDist - cA.offset));
+    for (const cB of carsB) {
+      const pB = getPointAtDistance(ptsB, Math.max(0, trains.company.headDist - cB.offset));
+      const d = Math.hypot(pA.x - pB.x, pA.y - pB.y);
+      if (d < minDist) {
+        minDist = d;
+        contactX = (pA.x + pB.x) / 2;
+        contactY = (pA.y + pB.y) / 2;
+      }
+    }
+  }
+
+  const COLLISION_DIST = 27;
+  if (minDist < COLLISION_DIST) {
+    const relSpeed = Math.abs(trains.station.vel - trains.company.vel);
+    const overlap = COLLISION_DIST - minDist + 0.5;
+
+    const dir = trains.station.headDist >= trains.company.headDist ? 1 : -1;
+    trains.station.headDist += dir * (overlap * 0.5);
+    trains.company.headDist -= dir * (overlap * 0.5);
+
+    if (relSpeed > 0.3) {
+      const impact = Math.min(relSpeed, 7);
+      const bounce = Math.min(1.1, impact * 0.16);
+      trains.station.vel = dir * bounce;
+      trains.company.vel = -dir * bounce;
+      marchHandle.classList.add('spring-back');
+      setMarch(0);
+
+      const particleCount = Math.floor(4 + impact * 2);
+      for (let i = 0; i < particleCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.6 + Math.random() * (impact * 0.45);
+        crashEffects.push({
+          x: contactX,
+          y: contactY,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 1.5 + Math.random() * 1.8,
+          color: i % 2 === 0 ? '#fef08a' : '#f97316',
+          life: 10 + Math.floor(Math.random() * 8)
+        });
+      }
+
+      if (impact >= 1.6) {
+        const wrap = document.getElementById('canvasWrap');
+        wrap.classList.remove('crash-shake');
+        void wrap.offsetWidth;
+        wrap.classList.add('crash-shake');
+        triggerShunterFall(trains.station, contactX, contactY);
+        triggerShunterFall(trains.company, contactX - 18, contactY - 6);
+      }
+    } else {
+      trains.station.vel = 0;
+      trains.company.vel = 0;
+    }
+  }
+}
+
+function buildPathD(pts) {
+  return pts.map((p, i) => {
+    const pr = proj(p[0], p[1]);
+    return `${i === 0 ? 'M' : 'L'} ${pr.x.toFixed(1)} ${pr.y.toFixed(1)}`;
+  }).join(' ');
+}
+
+function renderDwarfSignal() {
+  const p = proj(signalPos.x, signalPos.y);
+  const isRed = dwarfSignalState === 'red';
+  const isYellow = dwarfSignalState === 'yellow';
+  const isFlash = dwarfSignalState === 'yellow_flash';
+
+  const yellowLit = isYellow || (isFlash && lastFlashOn);
+
+  return `
+    <g class="draggable-item" transform="translate(${p.x}, ${p.y})" onpointerdown="startDragSignal(event)">
+      <ellipse cx="2" cy="6" rx="10" ry="5" fill="rgba(0,0,0,0.75)"/>
+      <rect x="-8" y="0" width="16" height="7" rx="1.5" fill="#64748b" stroke="#334155" stroke-width="0.9"/>
+      <rect x="-6.5" y="-22" width="13" height="22" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+
+      <circle cx="0" cy="-16" r="4" fill="#1e293b" stroke="#334155" stroke-width="0.8"/>
+      ${yellowLit ? `
+        <circle cx="0" cy="-16" r="7.5" fill="#facc15" opacity="0.34"/>
+        <circle cx="0" cy="-16" r="3.8" fill="#fef08a"/>
+      ` : ''}
+
+      <circle cx="0" cy="-7.5" r="4" fill="#1e293b" stroke="#334155" stroke-width="0.8"/>
+      ${isRed ? `
+        <circle cx="0" cy="-7.5" r="7.5" fill="#ef4444" opacity="0.35"/>
+        <circle cx="0" cy="-7.5" r="3.8" fill="#fca5a5"/>
+      ` : ''}
+
+      <path d="M -4.5 -12 Q 0 -10.5 4.5 -12" stroke="#94a3b8" stroke-width="1" fill="none"/>
+      <path d="M -4.5 -3.5 Q 0 -2 4.5 -3.5" stroke="#94a3b8" stroke-width="1" fill="none"/>
+
+      <rect x="-32" y="-16" width="22" height="10" rx="2.5" fill="#0f172a" stroke="#64748b" stroke-width="0.9"/>
+      <text x="-21" y="-8.8" fill="#e2e8f0" font-size="7.8" font-weight="bold" text-anchor="middle">S25</text>
+    </g>
+  `;
+}
+
+function renderBlueShunterSprite(isFallen = false) {
+  return `
+    <g>
+      <rect x="-2.8" y="1" width="2.2" height="4.5" rx="0.8" fill="#0f172a"/>
+      <rect x="0.6" y="1" width="2.2" height="4.5" rx="0.8" fill="#0f172a"/>
+      <rect x="-4" y="-6.5" width="8" height="8.5" rx="2" fill="${isFallen ? '#1d4ed8' : '#2563eb'}" stroke="#0f172a" stroke-width="0.6"/>
+      <rect x="-4" y="-2.5" width="8" height="1.6" fill="#e0f2fe"/>
+      <circle cx="0" cy="-9.2" r="3.2" fill="#fde68a" stroke="#78350f" stroke-width="0.5"/>
+      <path d="M -3.6 -9.6 A 3.6 3 0 0 1 3.6 -9.6 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="0.5"/>
+      ${!isFallen ? `<circle cx="5.2" cy="-2" r="1.8" fill="#22c55e"/>` : ''}
+    </g>
+  `;
+}
+
+function renderFallenShunters() {
+  let out = '';
+  for (const t of Object.values(trains)) {
+    if (t.shunter.state === 'fallen') {
+      out += `
+        <g transform="translate(${t.shunter.fallenX}, ${t.shunter.fallenY})">
+          <circle class="shunter-pulse" cx="0" cy="0" r="16" fill="#ef4444" opacity="0.35"/>
+          <g transform="rotate(${t.shunter.fallAngle})">
+            ${renderBlueShunterSprite(true)}
+          </g>
+        </g>
+      `;
+    }
+  }
+  return out;
+}
+
+function renderParkedEndCoachesSVG() {
+  let out = '';
+  parkingLines.forEach(line => {
+    const cfg = parkedCoachesConfig[line.id];
+    if (!cfg || cfg.count <= 0) return;
+
+    for (let i = 0; i < cfg.count - 1; i++) {
+      const pA = proj(line.x, line.topY + 20 + i * 29);
+      const pB = proj(line.x, line.topY + 20 + (i + 1) * 29);
+      out += `<line x1="${pA.x}" y1="${pA.y}" x2="${pB.x}" y2="${pB.y}" stroke="#64748b" stroke-width="3.5"/>`;
+    }
+
+    for (let i = 0; i < cfg.count; i++) {
+      const p = proj(line.x, line.topY + 20 + i * 29);
+      out += `
+        <g transform="translate(${p.x}, ${p.y}) rotate(-90)">
+          <rect x="-13" y="-4" width="28" height="15" rx="3" fill="rgba(0,0,0,0.6)"/>
+          <g transform="translate(0, -3.5)">
+            <rect x="-13" y="-7" width="26" height="14" rx="2.5" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+            <rect x="-12.5" y="-8" width="25" height="12" rx="2" fill="#f1f5f9"/>
+            <rect x="-12.5" y="-4" width="25" height="4.5" fill="${cfg.stripe}"/>
+            <rect x="-9" y="-6.5" width="3" height="2" fill="#0f172a"/>
+            <rect x="-4" y="-6.5" width="3" height="2" fill="#0f172a"/>
+            <rect x="1"  y="-6.5" width="3" height="2" fill="#0f172a"/>
+            <rect x="6"  y="-6.5" width="3" height="2" fill="#0f172a"/>
+          </g>
+        </g>
+      `;
+    }
+  });
+  return out;
+}
+
+function renderInspectionPits() {
+  let out = '';
+  inspectionPits.forEach(pit => {
+    const pTop = proj(pit.x, pit.topY);
+    const pBot = proj(pit.x, pit.bottomY);
+    const h = pBot.y - pTop.y;
+    const midY = (pTop.y + pBot.y) / 2;
+
+    out += `
+      <g>
+        <rect x="${pTop.x - 10}" y="${pTop.y}" width="20" height="${h}" rx="2" fill="#334155" stroke="#64748b" stroke-width="1"/>
+        <line x1="${pTop.x - 9}" y1="${pTop.y + 3}" x2="${pTop.x - 9}" y2="${pBot.y - 3}" stroke="#eab308" stroke-width="1.3" stroke-dasharray="4,3"/>
+        <line x1="${pTop.x + 9}" y1="${pTop.y + 3}" x2="${pTop.x + 9}" y2="${pBot.y - 3}" stroke="#eab308" stroke-width="1.3" stroke-dasharray="4,3"/>
+        <rect x="${pTop.x - 6.5}" y="${pTop.y + 4}" width="13" height="${h - 8}" rx="1" fill="#030712"/>
+        <rect x="${pTop.x - 6.5}" y="${pTop.y + 4}" width="3" height="${h - 8}" fill="#0f172a"/>
+        <line x1="${pTop.x - 6}" y1="${pTop.y + 8}" x2="${pTop.x + 6}" y2="${pTop.y + 8}" stroke="#475569" stroke-width="1.2"/>
+        <line x1="${pTop.x - 6}" y1="${pTop.y + 12}" x2="${pTop.x + 6}" y2="${pTop.y + 12}" stroke="#334155" stroke-width="1.2"/>
+        <line x1="${pTop.x - 6}" y1="${pBot.y - 8}" x2="${pTop.x + 6}" y2="${pBot.y - 8}" stroke="#475569" stroke-width="1.2"/>
+        <line x1="${pTop.x - 6}" y1="${pBot.y - 12}" x2="${pTop.x + 6}" y2="${pBot.y - 12}" stroke="#334155" stroke-width="1.2"/>
+        <line x1="${pTop.x - 3.5}" y1="${pTop.y - 4}" x2="${pTop.x - 3.5}" y2="${pBot.y + 4}" stroke="#94a3b8" stroke-width="1.6"/>
+        <line x1="${pTop.x + 3.5}" y1="${pTop.y - 4}" x2="${pTop.x + 3.5}" y2="${pBot.y + 4}" stroke="#94a3b8" stroke-width="1.6"/>
+        <text x="${pTop.x - 14.5}" y="${midY}" fill="#facc15" font-size="9.5" font-weight="bold" text-anchor="middle"
+              transform="rotate(-90, ${pTop.x - 14.5}, ${midY})" style="letter-spacing:0.3px;">خط کانال‌دار</text>
+      </g>
+    `;
+  });
+  return out;
+}
+
+function render3DTrainObj(trainObj) {
+  const points = trainObj.pathPoints;
+  const headDist = trainObj.headDist;
+  const isSelected = selectedTrainId === trainObj.id;
+
+  const cars = getTrainCarOffsets(trainObj);
+
+  let out = `<g style="cursor:pointer;" onclick="selectTrain('${trainObj.id}')">`;
+  for (let i = 0; i < cars.length - 1; i++) {
+    const pA = getPointAtDistance(points, Math.max(0, headDist - cars[i].offset - cars[i].len / 2));
+    const pB = getPointAtDistance(points, Math.max(0, headDist - cars[i+1].offset + cars[i+1].len / 2));
+    out += `<line x1="${pA.x}" y1="${pA.y}" x2="${pB.x}" y2="${pB.y}" stroke="#64748b" stroke-width="3.5"/>`;
+  }
+
+  cars.slice().reverse().forEach(car => {
+    const pos = getPointAtDistance(points, Math.max(0, headDist - car.offset));
+    const isFrontmostCar = (car.offset === 0);
+
+    out += `
+      <g transform="translate(${pos.x}, ${pos.y}) rotate(${pos.angle})">
+        <rect x="-13" y="-4" width="28" height="15" rx="3" fill="rgba(0,0,0,0.6)"/>
+        ${car.type === 'loco' ? `
+          ${isSelected ? `<circle cx="0" cy="-3" r="19" fill="none" stroke="${trainObj.colorMain}" stroke-width="1.3" stroke-dasharray="3,2"/>` : ''}
+          <polygon points="-14,-3 -42,-12 -42,12 -14,3" fill="url(#headlightGradRev)" opacity="0.65"/>
+          <g transform="translate(0, -3.5)">
+            <rect x="-14" y="-7.5" width="28" height="15" rx="3" fill="${trainObj.colorDark}" stroke="${trainObj.colorStroke}" stroke-width="1"/>
+            <rect x="-13" y="-8.5" width="26" height="13" rx="2.5" fill="${trainObj.colorMain}"/>
+            <rect x="-6" y="-6" width="16" height="8" rx="1.5" fill="#1e293b"/>
+            <rect x="-10" y="-7.5" width="8" height="11" rx="1.5" fill="${trainObj.colorDark}" stroke="#0f172a" stroke-width="0.7"/>
+            <rect x="-10" y="-6" width="2.5" height="8" rx="0.5" fill="#38bdf8"/>
+            <circle cx="3" cy="0" r="2.2" fill="#0f172a" stroke="#64748b" stroke-width="0.6"/>
+            <circle cx="-13.5" cy="-4" r="1.5" fill="#fef9c3"/>
+            <circle cx="-13.5" cy="4" r="1.5" fill="#fef9c3"/>
+          </g>
+        ` : `
+          <g transform="translate(0, -3.5)">
+            <rect x="-13" y="-7" width="26" height="14" rx="2.5" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
+            <rect x="-12.5" y="-8" width="25" height="12" rx="2" fill="#f1f5f9"/>
+            <rect x="-12.5" y="-4" width="25" height="4.5" fill="${trainObj.id === 'station' ? '#0284c7' : '#d97706'}"/>
+            <rect x="-9" y="-6.5" width="3" height="2" fill="#0f172a"/>
+            <rect x="-4" y="-6.5" width="3" height="2" fill="#0f172a"/>
+            <rect x="1"  y="-6.5" width="3" height="2" fill="#0f172a"/>
+            <rect x="6"  y="-6.5" width="3" height="2" fill="#0f172a"/>
+            ${isFrontmostCar ? `<rect x="12" y="2" width="4" height="5" rx="0.8" fill="#334155" stroke="#94a3b8" stroke-width="0.5"/>` : ''}
+          </g>
+        `}
+        ${isFrontmostCar && trainObj.shunter.state === 'standing' ? `
+          <g transform="translate(15, 2) rotate(${-pos.angle})">
+            ${renderBlueShunterSprite(false)}
+          </g>
+        ` : ''}
+      </g>
+    `;
+  });
+  out += '</g>';
+  return out;
+}
+
+const baseTrackCache = (() => {
+  const c1 = proj(25, 25), c2 = proj(745, 25), c3 = proj(745, 1172), c4 = proj(25, 1172);
+  let s = `
+    <defs>
+      <linearGradient id="yardDeck" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
+      <linearGradient id="headlightGradRev" x1="1" y1="0" x2="0" y2="0">
+        <stop offset="0%" stop-color="#fef08a" stop-opacity="0.8"/>
+        <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <polygon points="${c4.x},${c4.y} ${c3.x},${c3.y} ${c3.x},${c3.y+12} ${c4.x},${c4.y+12}" fill="#090d16" stroke="#1e293b" stroke-width="1"/>
+    <polygon points="${c1.x},${c1.y} ${c2.x},${c2.y} ${c3.x},${c3.y} ${c4.x},${c4.y}" fill="url(#yardDeck)" stroke="#334155" stroke-width="2"/>
+  `;
+  continuousBaseBranches.forEach(branchKeys => {
+    const pts = compileSegments(branchKeys);
+    const d = buildPathD(pts);
+    s += `<path d="${d}" stroke="#1e293b" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<path d="${d}" stroke="#78350f" stroke-width="8.5" stroke-dasharray="3,4" fill="none"/>`;
+    s += `<path d="${d}" stroke="#cbd5e1" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  });
+  s += renderInspectionPits();
+  const siloLbl = proj(46, 460);
+  s += `<text x="${siloLbl.x}" y="${siloLbl.y}" class="line-label" fill="#f59e0b" transform="rotate(-90, ${siloLbl.x}, ${siloLbl.y})">خط سیلو (مستقل)</text>`;
+  return s;
+})();
+
+function render() {
+  const svg = document.getElementById('simSvg');
+  const route = getActiveGreenRoute();
+  const badge = document.getElementById('routeBadge');
+
+  if (route.blocked) {
+    badge.textContent = `مسیر مسدود (دارای واگن): ${route.label}`;
+    badge.classList.add('blocked');
+  } else {
+    badge.textContent = `مسیر سبز: ${route.label}`;
+    badge.classList.remove('blocked');
+  }
+
+  document.querySelectorAll('#quickBtns button').forEach(btn => {
+    const isThis = String(btn.dataset.line) === String(route.line);
+    btn.classList.toggle('active-route', isThis && !route.blocked);
+    btn.classList.toggle('active-route-blocked', isThis && route.blocked);
+  });
+
+  let html = baseTrackCache;
+
+  const activeD = buildPathD(route.points);
+  const routeColor = route.blocked ? '#f97316' : '#22c55e';
+  html += `<path d="${activeD}" stroke="${routeColor}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+  parkingLines.forEach(line => {
+    const isSelected = String(route.line) === String(line.id);
+    const pTop = proj(line.x, line.topY);
+    const pTxt = proj(line.x, line.topY - 14);
+    const numColor = isSelected ? (route.blocked ? '#f97316' : '#22c55e') : (line.hasPit ? '#facc15' : '#cbd5e1');
+    html += `
+      <g transform="translate(${pTop.x}, ${pTop.y})">
+        <rect x="-8" y="-3" width="16" height="6" rx="1.5" fill="#991b1b" stroke="#ef4444" stroke-width="1"/>
+        <rect x="-6" y="-6" width="12" height="4" rx="1" fill="#ef4444"/>
+      </g>
+      <text x="${pTxt.x}" y="${pTxt.y}" class="line-label" fill="${numColor}">${line.id}</text>
+    `;
+  });
+
+  html += renderParkedEndCoachesSVG();
+
+  degagePoints.forEach((dg, idx) => {
+    const p = proj(dg.x, dg.y);
+    html += `
+      <g class="draggable-item" transform="translate(${p.x}, ${p.y})" onpointerdown="startDragDegage(${idx}, event)">
+        <ellipse cx="2.5" cy="2" rx="4.5" ry="2.2" fill="rgba(0,0,0,0.65)"/>
+        <rect x="-3" y="-11" width="6" height="6" rx="1" fill="#ef4444" stroke="#7f1d1d" stroke-width="0.6"/>
+        <rect x="-3" y="-5"  width="6" height="6" rx="1" fill="#f8fafc" stroke="#475569" stroke-width="0.6"/>
+        <ellipse cx="0" cy="-11" rx="3" ry="1.3" fill="#fca5a5"/>
+      </g>
+    `;
+  });
+
+  html += renderDwarfSignal();
+
+  for (const [key, sw] of Object.entries(switches)) {
+    const isLeft = sw.state === 'L';
+    const pSw = proj(sw.x, sw.y);
+    const pLever = proj(sw.x + sw.lx, sw.y + sw.ly);
+    const leverAngle = isLeft ? -55 : 55;
+    const stateColor = isLeft ? '#38bdf8' : '#f59e0b';
+
+    const leftAngle = getSegmentBladeAngle(sw.leftSeg, sw.sampleOffset);
+    const rightAngle = getSegmentBladeAngle(sw.rightSeg, sw.sampleOffset);
+    const activeBladeAngle = isLeft ? leftAngle : rightAngle;
+
+    html += `
+      <g class="switch-hit" onclick="toggleSwitch('${key}', event)">
+        <line x1="${pSw.x}" y1="${pSw.y}" x2="${pLever.x}" y2="${pLever.y}" stroke="#64748b" stroke-width="2" stroke-dasharray="2,2"/>
+
+        <g transform="translate(${pSw.x}, ${pSw.y})">
+          <circle r="15" fill="rgba(15,23,42,0.25)" stroke="${stateColor}" stroke-width="1" stroke-dasharray="3,2"/>
+          <line class="switch-blade" x1="0" y1="0" x2="0" y2="-18"
+                stroke="#fde047" stroke-width="3.8" stroke-linecap="round"
+                style="transform: rotate(${activeBladeAngle.toFixed(1)}deg);"/>
+          <circle cx="0" cy="0" r="2.8" fill="#fef08a" stroke="#0f172a" stroke-width="1"/>
+        </g>
+
+        <g transform="translate(${pLever.x}, ${pLever.y})">
+          <ellipse cx="2" cy="4" rx="10" ry="5" fill="rgba(0,0,0,0.65)"/>
+          <rect x="-8" y="-3" width="16" height="6" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="1"/>
+          <g class="lever-arm" style="transform: rotate(${leverAngle}deg);">
+            <line x1="0" y1="0" x2="0" y2="-16" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="0" cy="-17" r="6" fill="#f8fafc" stroke="#0f172a" stroke-width="1"/>
+            <path d="M -6 -17 A 6 6 0 0 1 6 -17 Z" fill="#0284c7"/>
+          </g>
+          <rect x="-13" y="5" width="26" height="12" rx="3" fill="#0f172a" stroke="${stateColor}" stroke-width="1"/>
+          <text x="0" y="13.5" fill="#f8fafc" font-size="8.5" font-weight="bold" text-anchor="middle">${key}</text>
+        </g>
+      </g>
+    `;
+  }
+
+  html += render3DTrainObj(trains.station);
+  html += render3DTrainObj(trains.company);
+  html += renderFallenShunters();
+
+  smokeParticles.forEach(sm => {
+    const op = (sm.life / sm.maxLife) * 0.5;
+    html += `<circle cx="${sm.x.toFixed(1)}" cy="${sm.y.toFixed(1)}" r="${sm.r.toFixed(1)}" fill="#cbd5e1" opacity="${op.toFixed(2)}"/>`;
+  });
+
+  crashEffects.forEach(fx => {
+    html += `<circle cx="${fx.x.toFixed(1)}" cy="${fx.y.toFixed(1)}" r="${fx.r}" fill="${fx.color}" opacity="${(fx.life / 20).toFixed(2)}"/>`;
+  });
+
+  svg.innerHTML = html;
+}
+
+const quickContainer = document.getElementById('quickBtns');
+['سیلو', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].forEach(item => {
+  const b = document.createElement('button');
+  b.textContent = item;
+  b.dataset.line = item;
+  b.onclick = () => setPreset(item);
+  quickContainer.appendChild(b);
+});
+
+updateMarchVisual(0);
+render();
+requestAnimationFrame(stepSimulation);
+</script>
+</body>
+</html>
