@@ -12,6 +12,7 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     user-select: none;
   }
@@ -78,6 +79,8 @@
   button.btn-rem-car { background: #334155; border-color: #94a3b8; color: #e2e8f0; }
   button.btn-add-line { background: #065f46; border-color: #34d399; color: #d1fae5; font-weight: bold; }
   button.btn-rem-line { background: #3f3f46; border-color: #a1a1aa; color: #e4e4e7; }
+  button.btn-lock { background: #1e293b; border-color: #64748b; color: #cbd5e1; font-weight: bold; }
+  button.btn-lock.unlocked { background: #b45309; border-color: #fbbf24; color: #fef3c7; }
 
   .canvas-wrap {
     flex: 1;
@@ -218,8 +221,9 @@
     cursor: pointer;
     touch-action: manipulation;
   }
-  .draggable-item { cursor: grab; touch-action: none; }
-  .draggable-item:active { cursor: grabbing; }
+  .draggable-item { cursor: pointer; touch-action: none; }
+  .draggable-item.unlocked { cursor: grab; }
+  .draggable-item.unlocked:active { cursor: grabbing; }
   .line-label { font-size: 12px; font-weight: bold; text-anchor: middle; }
 
   @keyframes dangerPulse {
@@ -256,6 +260,7 @@
 
 <div class="toolbar" style="background:#0f172a;">
   <button class="btn-sig" id="sigBtn" onclick="cycleSignal()">🚦 چراغ S25: قرمز</button>
+  <button class="btn-lock" id="lockBtn" onclick="toggleLayoutLock()">🔒 دگاژ/چراغ قفل</button>
   <button class="btn-add-car" onclick="changeCoachCount(1)">➕ واگن دیزل</button>
   <button class="btn-rem-car" onclick="changeCoachCount(-1)">➖ واگن دیزل</button>
   <button class="btn-add-line" onclick="changeParkedLineCoaches(1)">➕ واگن خط</button>
@@ -323,6 +328,23 @@ function getInitialDegagePoints() {
 
 let degagePoints = getInitialDegagePoints();
 let signalPos = { x: 162, y: 1012 };
+
+// حالت قفل چیدمان دگاژ و چراغ (پیش‌فرض قفل)
+let isLayoutLocked = true;
+
+function toggleLayoutLock() {
+  isLayoutLocked = !isLayoutLocked;
+  dragItem = null;
+  const btn = document.getElementById('lockBtn');
+  if (isLayoutLocked) {
+    btn.textContent = '🔒 دگاژ/چراغ قفل';
+    btn.classList.remove('unlocked');
+  } else {
+    btn.textContent = '🔓 تنظیم آزاد (بکشید)';
+    btn.classList.add('unlocked');
+  }
+  render();
+}
 
 const parkingLines = [
   { id: 'سیلو', x: 75,  topY: 70, isSilo: true },
@@ -433,12 +455,17 @@ let dragMoved = false;
 function startDragSignal(evt) {
   evt.preventDefault();
   evt.stopPropagation();
+  if (isLayoutLocked) {
+    cycleSignal();
+    return;
+  }
   const c = clientToSvgCoords(evt.clientX, evt.clientY);
   dragItem = { type: 'signal', startX: c.x, startY: c.y };
   dragMoved = false;
 }
 
 function startDragDegage(idx, evt) {
+  if (isLayoutLocked) return;
   evt.preventDefault();
   evt.stopPropagation();
   const c = clientToSvgCoords(evt.clientX, evt.clientY);
@@ -447,7 +474,7 @@ function startDragDegage(idx, evt) {
 }
 
 window.addEventListener('pointermove', (evt) => {
-  if (!dragItem) return;
+  if (!dragItem || isLayoutLocked) return;
   evt.preventDefault();
   const c = clientToSvgCoords(evt.clientX, evt.clientY);
   if (Math.hypot(c.x - dragItem.startX, c.y - dragItem.startY) > 3) {
@@ -1393,9 +1420,11 @@ function renderDwarfSignal() {
   const isFlash = dwarfSignalState === 'yellow_flash';
 
   const yellowLit = isYellow || (isFlash && lastFlashOn);
+  const unlockedClass = isLayoutLocked ? '' : 'unlocked';
 
   return `
-    <g class="draggable-item" transform="translate(${p.x}, ${p.y})" onpointerdown="startDragSignal(event)">
+    <g class="draggable-item ${unlockedClass}" transform="translate(${p.x}, ${p.y})" onpointerdown="startDragSignal(event)">
+      ${!isLayoutLocked ? `<circle cx="0" cy="-10" r="18" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,2"/>` : ''}
       <ellipse cx="2" cy="6" rx="10" ry="5" fill="rgba(0,0,0,0.75)"/>
       <rect x="-8" y="0" width="16" height="7" rx="1.5" fill="#64748b" stroke="#334155" stroke-width="0.9"/>
       <rect x="-6.5" y="-22" width="13" height="22" rx="2.5" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
@@ -1642,10 +1671,12 @@ function render() {
 
   html += renderParkedEndCoachesSVG();
 
+  const unlockedClass = isLayoutLocked ? '' : 'unlocked';
   degagePoints.forEach((dg, idx) => {
     const p = proj(dg.x, dg.y);
     html += `
-      <g class="draggable-item" transform="translate(${p.x}, ${p.y})" onpointerdown="startDragDegage(${idx}, event)">
+      <g class="draggable-item ${unlockedClass}" transform="translate(${p.x}, ${p.y})" onpointerdown="startDragDegage(${idx}, event)">
+        ${!isLayoutLocked ? `<circle cx="0" cy="-5" r="10" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="2,2"/>` : ''}
         <ellipse cx="2.5" cy="2" rx="4.5" ry="2.2" fill="rgba(0,0,0,0.65)"/>
         <rect x="-3" y="-11" width="6" height="6" rx="1" fill="#ef4444" stroke="#7f1d1d" stroke-width="0.6"/>
         <rect x="-3" y="-5"  width="6" height="6" rx="1" fill="#f8fafc" stroke="#475569" stroke-width="0.6"/>
